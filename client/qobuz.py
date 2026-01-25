@@ -148,9 +148,8 @@ class QobuzClient(Client):
     def __init__(self, config: Config):
         self.logged_in = False
         self.config = config
-        self.rate_limiter = self.get_rate_limiter(
-            config.session.downloads.requests_per_minute,
-        )
+        rpm = config.session.downloads.requests_per_minute
+        self.rate_limiter = self.get_rate_limiter(rpm if rpm > 0 else 60)
         self.secret: Optional[str] = None
 
     async def login(self):
@@ -446,7 +445,7 @@ class QobuzClient(Client):
         url = f"{QOBUZ_BASE_URL}/{epoint}"
         logger.debug("api_request: endpoint=%s, params=%s", epoint, params)
         async with self.rate_limiter:
-            async with self.session.get(url, params=params) as response:
+            async with self.session.get(url, params=params, timeout=aiohttp.ClientTimeout(total=30)) as response:
                 return response.status, await response.json()
 
     @staticmethod
